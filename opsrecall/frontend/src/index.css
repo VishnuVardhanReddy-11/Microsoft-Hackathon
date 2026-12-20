@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #0a0f1c;
+  --color-ink-900: #0f1626;
+  --color-ink-800: #172033;
+  --color-edge: #243049;
+  --color-accent: #38bdf8;
+}
+
+body { @apply bg-ink-950 text-slate-200 antialiased; font-family: ui-sans-serif, system-ui, sans-serif; }

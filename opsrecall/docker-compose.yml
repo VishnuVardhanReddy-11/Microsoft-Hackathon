@@ -1,0 +1,40 @@
+# Local stack: app PostgreSQL + Hindsight memory server.
+# Backend and frontend run on the host in Phase 1 (see docs/setup.md); a backend image is provided too.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: opsrecall
+      POSTGRES_PASSWORD: opsrecall
+      POSTGRES_DB: opsrecall
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opsrecall"]
+      interval: 5s
+      retries: 10
+
+  hindsight:
+    image: ghcr.io/vectorize-io/hindsight:latest
+    ports: ["8888:8888", "9999:9999"]   # API, UI
+    environment:
+      # Hindsight's own LLM, independent of the app's Gemini client.
+      HINDSIGHT_API_LLM_PROVIDER: ${HINDSIGHT_API_LLM_PROVIDER:-gemini}
+      HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_API_LLM_API_KEY:?set HINDSIGHT_API_LLM_API_KEY in .env}
+      HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_API_LLM_MODEL:-}
+    volumes: [hindsightdata:/home/hindsight/.pg0]
+
+  backend:
+    profiles: ["full"]
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://opsrecall:opsrecall@postgres:5432/opsrecall
+      HINDSIGHT_BASE_URL: http://hindsight:8888
+    depends_on:
+      postgres: {condition: service_healthy}
+    ports: ["8000:8000"]
+
+volumes:
+  pgdata:
+  hindsightdata:
